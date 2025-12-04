@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>LoveDrop - The #1 Wedding Gift App for Nigerian Couples</title>
+    
+    <!-- Scripts -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap');
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: #fdf2f8;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Utilities */
+        .glass {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(0,0,0,0.05);
+        }
+
+        .custom-scrollbar::-webkit-scrollbar { width: 0px; background: transparent; }
+
+        /* Animations */
+        @keyframes slideUp {
+            from { transform: translateY(100%); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        
+        .modal-enter { animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+        /* Credit Card */
+        .credit-card {
+            background: linear-gradient(135deg, #833ab4, #fd1d1d, #fcb045);
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.3s ease;
+        }
+        .credit-card::before {
+            content: ""; position: absolute; top: 0; left: -100%; width: 100%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+            animation: shine 4s infinite;
+        }
+        @keyframes shine { 0% { left: -100%; } 20% { left: 100%; } 100% { left: 100%; } }
+
+        /* Tab Transitions */
+        .tab-content { display: none; opacity: 0; transition: opacity 0.2s ease-in-out; }
+        .tab-content.active { display: block; opacity: 1; }
+
+        .nav-item.active i { color: #db2777; transform: translateY(-2px); }
+        .nav-item.active span { color: #db2777; font-weight: 700; }
+        
+        /* Toast */
+        .toast-enter { transform: translateY(-150%); opacity: 0; }
+        .toast-enter-active { transform: translateY(0); opacity: 1; transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        .toast-exit-active { transform: translateY(-150%); opacity: 0; transition: all 0.5s ease; }
+    </style>
+</head>
+<body class="bg-gray-100 flex items-center justify-center min-h-screen text-gray-800">
+
+    <!-- App Container -->
+    <div class="relative w-full max-w-md h-[100dvh] bg-white sm:h-[90vh] sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col border border-gray-200">
+        
+        <!-- Global Components -->
+        <div id="toast-container" class="absolute top-4 left-0 right-0 z-[90] px-4 pointer-events-none"></div>
+        <canvas id="confetti" class="absolute top-0 left-0 w-full h-full pointer-events-none z-[60]"></canvas>
+
+        <!-- VIEW 1: LANDING PAGE -->
+        <div id="view-landing" class="flex flex-col w-full h-full overflow-y-auto custom-scrollbar relative bg-white z-50">
+            <!-- Header -->
+            <header class="sticky top-0 z-20 glass px-6 py-4 flex justify-between items-center shrink-0">
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 bg-gradient-to-tr from-pink-500 to-purple-600 rounded-lg flex items-center justify-center text-white">
+                        <i class="fas fa-rings-wedding text-xs"></i>
+                    </div>
+                    <span class="font-bold text-xl tracking-tight">Love<span class="text-pink-600">Drop</span></span>
+                </div>
+                <button onclick="scrollToSignup()" class="bg-black text-white px-4 py-2 rounded-full text-xs font-bold shadow-md hover:bg-gray-800 transition">Get App</button>
+            </header>
+
+            <!-- Hero Content -->
+            <div class="p-6 pt-8 text-center relative overflow-hidden shrink-0 pb-12">
+                <div class="absolute top-0 left-1/2 -translate-x-1/2 w-[150%] h-[500px] bg-gradient-to-b from-pink-50 to-transparent -z-10 rounded-b-[100%]"></div>
+                <span class="inline-block py-1 px-3 rounded-full bg-pink-100 text-pink-600 text-[10px] font-bold tracking-wide mb-4 uppercase">Trusted by 24,000+ Couples</span>
+                <h1 class="text-4xl font-extrabold text-gray-900 mb-4 leading-tight">Your Wedding Cash, <br><span class="text-transparent bg-clip-text bg-gradient-to-r from-pink-600 to-purple-600">Sorted Instantly.</span></h1>
+                <p class="text-gray-500 mb-8 text-sm leading-relaxed px-2">Generate a branded <strong>LoveDrop ID</strong> for your wedding. Powered by <strong>Stanbic IBTC</strong>.</p>
+
+                <!-- Signup Form -->
+                <div id="signup-form" class="bg-white shadow-xl rounded-2xl p-6 border border-gray-100 relative text-left z-10">
+                    <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-pink-500 to-purple-600"></div>
+                    
+                    <!-- Progress -->
+                    <div class="flex gap-2 mb-4">
+                        <div id="progress-1" class="h-1 flex-1 bg-pink-500 rounded-full transition-all"></div>
+                        <div id="progress-2" class="h-1 flex-1 bg-gray-200 rounded-full transition-all"></div>
+                    </div>
+
+                    <!-- Step 1 -->
+                    <div id="step-1" class="block animate-[fadeIn_0.3s]">
+                        <h3 class="text-sm font-bold text-gray-900 mb-4 flex items-center gap-2"><i class="fas fa-heart text-pink-500"></i> Couple Details</h3>
+                        <div class="space-y-3">
+                            <div class="grid grid-cols-2 gap-3">
+                                <input type="text" id="partner1" placeholder="Partner 1 Name" class="w-full p-3 bg-gray-50 rounded-xl text-sm border-transparent focus:bg-white focus:ring-2 focus:ring-pink-100 outline-none">
+                                <input type="text" id="partner2" placeholder="Partner 2 Name" class="w-full p-3 bg-gray-50 rounded-xl text-sm border-transparent focus:bg-white focus:ring-2 focus:ring-pink-100 outline-none">
+                            </div>
+                            <input type="text" id="preferredName" placeholder="Preferred Account Name (e.g. The Adebayos)" class="w-full p-3 bg-gray-50 rounded-xl text-sm border-transparent focus:bg-white focus:ring-2 focus:ring-pink-100 outline-none border border-gray-100">
+                            <input type="date" id="weddingDate" class="w-full p-3 bg-gray-50 rounded-xl text-sm border-transparent focus:bg-white focus:ring-2 focus:ring-pink-100 outline-none text-gray-600">
+                        </div>
+                        <button onclick="nextStep()" class="w-full mt-6 bg-gray-900 text-white font-bold py-4 rounded-xl shadow-lg active:scale-95 transition-all">Next: Verification <i class="fas fa-arrow-right ml-2"></i></button>
+                    </div>
+
+                    <!-- Step 2 -->
+                    <div id="step-2" class="hidden animate-[slideInRight_0.3s]">
+                        <div class="flex justify-between items-center mb-4">
+                             <h3 class="text-sm font-bold text-gray-900"><i class="fas fa-shield-alt text-green-500 mr-2"></i>Identity</h3>
+                             <button onclick="prevStep()" class="text-xs text-gray-400 font-bold">BACK</button>
+                        </div>
+                        <div class="space-y-3 max-h-[300px] overflow-y-auto custom-scrollbar pr-2">
+                             <input type="text" id="legalName" placeholder="Full Legal Name" class="w-full p-3 bg-gray-50 rounded-xl text-sm border-transparent focus:bg-white focus:ring-2 focus:ring-pink-100 outline-none">
+                             
+                             <!-- Added Phone and Email Inputs with Validation -->
+                             <div class="grid grid-cols-2 gap-3">
+                                 <input type="tel" id="phoneNumber" maxlength="11" placeholder="Phone Number" oninput="this.value = this.value.replace(/[^0-9]/g, '')" class="w-full p-3 bg-gray-50 rounded-xl text-sm border-transparent focus:bg-white focus:ring-2 focus:ring-pink-100 outline-none">
+                                 <input type="email" id="email" placeholder="Email (Optional)" class="w-full p-3 bg-gray-50 rounded-xl text-sm border-transparent focus:bg-white focus:ring-2 focus:ring-pink-100 outline-none">
+                             </div>
+
+                             <input type="tel" id="bvn" maxlength="11" placeholder="BVN (11 Digits)" oninput="this.value = this.value.replace(/[^0-9]/g, '')" class="w-full p-3 bg-gray-50 rounded-xl text-sm border-transparent focus:bg-white focus:ring-2 focus:ring-pink-100 outline-none">
+                             <select id="settlementBank" class="w-full p-3 bg-gray-50 rounded-xl text-sm border-transparent focus:bg-white focus:ring-2 focus:ring-pink-100 outline-none">
+                                <option value="">Select Settlement Bank</option><option>GTBank</option><option>Zenith</option><option>Access</option><option>Kuda</option><option>OPay</option>
+                            </select>
+                             <input type="tel" id="settlementAccount" maxlength="10" placeholder="Account Number" oninput="this.value = this.value.replace(/[^0-9]/g, '')" class="w-full p-3 bg-gray-50 rounded-xl text-sm border-transparent focus:bg-white focus:ring-2 focus:ring-pink-100 outline-none">
+                        </div>
+                        
+                        <div class="mt-4 flex items-start gap-2">
+                            <input type="checkbox" id="termsCheck" class="mt-1 accent-pink-600">
+                            <label for="termsCheck" class="text-[10px] text-gray-500 leading-tight">I agree to the <a onclick="openModal('terms')" class="text-pink-600 font-bold underline cursor-pointer hover:text-pink-800">Terms & Conditions</a> and <a onclick="openModal('privacy')" class="text-pink-600 font-bold underline cursor-pointer hover:text-pink-800">Privacy Policy</a>. I understand accounts are powered by Stanbic IBTC.</label>
+                        </div>
+
+                        <button onclick="completeSignup()" class="w-full mt-4 bg-gradient-to-r from-pink-600 to-purple-600 text-white font-bold py-4 rounded-xl shadow-lg active:scale-95 transition-all">Create Account <i class="fas fa-check-circle ml-2"></i></button>
+                    </div>
+                </div>
+                
+                <p class="text-[10px] text-gray-400 mt-6 text-center">Banking services provided by Stanbic IBTC Bank PLC. <br>Regulated by the CBN.</p>
+            </div>
+        </div>
+
+        <!-- VIEW 2: MAIN APP (Hidden by default) -->
+        <div id="view-main-app" class="hidden flex-col w-full h-full bg-gray-50 relative z-40">
+            
+            <!-- App Header -->
+            <div class="bg-white px-6 py-4 flex justify-between items-center shadow-sm z-10 shrink-0">
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 rounded-full bg-pink-100 flex items-center justify-center border border-pink-200 text-pink-600 font-bold text-xs" id="user-avatar">C</div>
+                    <div>
+                        <p class="text-[10px] text-gray-400 uppercase font-bold">Welcome,</p>
+                        <p id="header-names" class="text-sm font-bold text-gray-800 leading-none truncate max-w-[150px]">Couple</p>
+                    </div>
+                </div>
+                <div class="flex gap-3">
+                    <div class="w-8 h-8 rounded-full bg-gray-50 flex items-center justify-center relative text-gray-600">
+                        <i class="fas fa-bell"></i>
+                        <div class="absolute top-2 right-2 w-2 h-2 bg-red-500 rounded-full border border-white"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Scrollable Content Area -->
+            <div class="flex-1 overflow-y-auto custom-scrollbar pb-24 relative">
+                
+                <!-- TAB: HOME -->
+                <div id="tab-home" class="tab-content active">
+                    <!-- Balance Card -->
+                    <div class="p-6 pb-2">
+                        <p class="text-xs text-gray-500 mb-1">Total Available</p>
+                        <h2 class="text-3xl font-extrabold text-gray-900 mb-4">₦ <span id="balance-counter">0.00</span></h2>
+                        
+                        <div id="digital-card-container" class="transform transition-all duration-300 hover:scale-[1.01]">
+                            <div class="credit-card text-white p-6 rounded-2xl shadow-xl relative">
+                                <div class="absolute top-0 right-0 p-4 opacity-20"><i class="fas fa-wifi text-2xl"></i></div>
+                                <div class="flex justify-between items-start mb-8">
+                                    <div class="bg-white/20 backdrop-blur px-2 py-1 rounded text-[10px] font-mono border border-white/10 tracking-widest">PREMIUM</div>
+                                    <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/2/20/Stanbic_IBTC_Holdings_logo.svg/1200px-Stanbic_IBTC_Holdings_logo.svg.png" class="h-6 bg-white rounded p-1 object-contain">
+                                </div>
+                                <div class="mb-6">
+                                    <p class="text-[10px] opacity-70 mb-1 uppercase tracking-widest">Account Number</p>
+                                    <p id="acct-num-display" class="text-2xl font-mono tracking-widest font-bold drop-shadow-md">0000 000 000</p>
+                                </div>
+                                <div class="flex justify-between items-end">
+                                    <div><p class="text-[10px] opacity-70 mb-1 uppercase">Account Name</p><p id="acct-name-display" class="font-medium text-sm tracking-wide uppercase truncate max-w-[200px]">NAME</p></div>
+                                    <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/a/a4/Mastercard_2019_logo.svg/1200px-Mastercard_2019_logo.svg.png" class="h-6 opacity-80">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex gap-3 mt-4">
+                            <button onclick="downloadCard()" class="flex-1 bg-gray-900 text-white py-3 rounded-xl text-xs font-bold shadow active:scale-95 transition-all"><i class="fas fa-download mr-1"></i> Save Card</button>
+                            <button onclick="copyDetails()" class="flex-1 bg-white text-gray-900 border border-gray-200 py-3 rounded-xl text-xs font-bold shadow-sm active:scale-95 transition-all"><i class="fas fa-share-alt mr-1"></i> Share</button>
+                        </div>
+                    </div>
+
+                    <!-- Activity -->
+                    <div class="px-6 mt-2">
+                        <div class="flex justify-between items-end mb-3">
+                            <h3 class="font-bold text-gray-800 text-sm">Recent Gifts</h3>
+                            <span id="countdown" class="text-[10px] bg-pink-100 text-pink-600 px-2 py-1 rounded-full font-bold">-- Days Left</span>
+                        </div>
+                        <div id="activity-feed" class="bg-white rounded-2xl p-2 shadow-sm border border-gray-100 space-y-1 min-h-[100px]"></div>
+                    </div>
+
+                    <!-- Thank You List CTA -->
+                    <div class="px-6 mt-6">
+                        <div onclick="openThankYouModal()" class="bg-gradient-to-r from-purple-100 to-pink-100 p-4 rounded-2xl flex items-center gap-4 cursor-pointer active:scale-95 transition-transform">
+                            <div class="w-10 h-10 bg-white rounded-full flex items-center justify-center text-purple-600 shadow-sm shrink-0"><i class="fas fa-gift"></i></div>
+                            <div>
+                                <h4 class="font-bold text-sm text-gray-900">Send Thank You Notes</h4>
+                                <p class="text-[10px] text-gray-500">View list of 12 pending donors.</p>
+                            </div>
+                            <i class="fas fa-chevron-right ml-auto text-gray-400 text-xs"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB: STATS -->
+                <div id="tab-stats" class="tab-content p-6">
+                    <h2 class="text-xl font-bold text-gray-900 mb-4">Analytics</h2>
+                    
+                    <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 mb-4">
+                        <h4 class="text-xs font-bold text-gray-500 uppercase mb-4">Gift Volume</h4>
+                        <canvas id="chart-volume" height="200"></canvas>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 text-center">
+                            <h4 class="text-xs text-gray-400 uppercase">Top Sender</h4>
+                            <p class="text-lg font-bold text-purple-600 mt-1">Uncle Tunde</p>
+                            <p class="text-[10px] text-gray-400">₦150,000</p>
+                        </div>
+                        <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 text-center">
+                            <h4 class="text-xs text-gray-400 uppercase">Avg. Gift</h4>
+                            <p class="text-lg font-bold text-green-600 mt-1">₦12,500</p>
+                            <p class="text-[10px] text-gray-400">Up 15%</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB: WALLET -->
+                <div id="tab-wallet" class="tab-content p-6">
+                    <h2 class="text-xl font-bold text-gray-900 mb-4">Wallet & Payouts</h2>
+                    
+                    <div class="bg-gray-900 text-white p-6 rounded-2xl shadow-lg mb-6">
+                        <p class="text-xs opacity-60 mb-1">Withdrawable Balance</p>
+                        <h1 class="text-3xl font-bold mb-4">₦ <span id="wallet-balance">0.00</span></h1>
+                        <button onclick="withdrawFunds()" class="w-full bg-white text-gray-900 font-bold py-3 rounded-xl text-sm active:scale-95 transition-all">Withdraw to Bank</button>
+                        <p class="text-[10px] opacity-50 mt-3 text-center">Funds settle instantly to GTBank •••4921</p>
+                    </div>
+
+                    <h3 class="font-bold text-gray-800 text-sm mb-3">Transaction History</h3>
+                    <div id="wallet-history" class="space-y-3">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Bottom Navigation -->
+            <div class="absolute bottom-0 w-full bg-white border-t border-gray-100 px-6 py-3 flex justify-between items-center text-gray-400 z-50 pb-6 sm:pb-3 shrink-0">
+                <button onclick="switchTab('home')" class="nav-item active flex flex-col items-center gap-1 transition-all"><i class="fas fa-home text-lg"></i><span class="text-[10px] font-medium">Home</span></button>
+                <button onclick="switchTab('stats')" class="nav-item flex flex-col items-center gap-1 hover:text-pink-400 transition-all"><i class="fas fa-chart-pie text-lg"></i><span class="text-[10px] font-medium">Stats</span></button>
+                <button onclick="switchTab('wallet')" class="nav-item flex flex-col items-center gap-1 hover:text-pink-400 transition-all"><i class="fas fa-wallet text-lg"></i><span class="text-[10px] font-medium">Wallet</span></button>
+            </div>
+
+            <!-- Thank You Modal -->
+            <div id="thank-you-modal" class="hidden absolute inset-0 bg-white z-[70] flex flex-col">
+                <div class="p-4 border-b border-gray-100 flex items-center gap-3">
+                    <button onclick="document.getElementById('thank-you-modal').classList.add('hidden')" class="w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center"><i class="fas fa-arrow-left"></i></button>
+                    <h3 class="font-bold">Send Thank You Notes</h3>
+                </div>
+                <div class="flex-1 overflow-y-auto p-4 space-y-3" id="donor-list">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+
+        </div>
+        
+        <!-- Legal Modal (Moved to ROOT) -->
+        <div id="legal-modal" class="hidden absolute inset-0 bg-white z-[80] flex flex-col">
+            <div class="p-4 border-b border-gray-100 flex items-center justify-between">
+                <h3 class="font-bold" id="legal-title">Terms & Conditions</h3>
+                <button onclick="document.getElementById('legal-modal').classList.add('hidden')" class="w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="flex-1 overflow-y-auto p-6 text-sm text-gray-600 leading-relaxed" id="legal-content">
+                <!-- Content injected by JS -->
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // --- STATE & DATA ---
+        let user = { name1: "", name2: "", bank: "", acct: "", preferredName: "", activeTab: "home", balance: 0, accountNum: "" };
+        const dummyNames = ["Chioma", "Ahmed", "Grace", "Tola", "Emeka", "Zainab", "Femi", "David"];
+        let chartInstance = null;
+
+        // --- AUTH FLOW ---
+        function nextStep() {
+            const p1 = document.getElementById('partner1').value;
+            const p2 = document.getElementById('partner2').value;
+            const pref = document.getElementById('preferredName').value;
+            
+            if(!p1 || !p2) return showToast("Please enter names", "error");
+            user.name1 = p1; user.name2 = p2;
+            user.preferredName = pref || `${p1} Weds ${p2}`;
+            
+            document.getElementById('step-1').classList.add('hidden');
+            document.getElementById('step-2').classList.remove('hidden');
+            document.getElementById('progress-2').classList.remove('bg-gray-200');
+            document.getElementById('progress-2').classList.add('bg-pink-500');
+        }
+
+        function prevStep() {
+            document.getElementById('step-2').classList.add('hidden');
+            document.getElementById('step-1').classList.remove('hidden');
+            document.getElementById('progress-2').classList.add('bg-gray-200');
+            document.getElementById('progress-2').classList.remove('bg-pink-500');
+        }
+
+        function scrollToSignup() { document.getElementById('signup-form').scrollIntoView({behavior:'smooth'}); }
+
+        function completeSignup() {
+            // Get values for validation
+            const bvn = document.getElementById('bvn').value;
+            const acct = document.getElementById('settlementAccount').value;
+            const phone = document.getElementById('phoneNumber').value;
+            const email = document.getElementById('email').value;
+
+            // Updated validation logic
+            if(!bvn || !acct || !phone) return showToast("Please complete verification details", "error");
+            
+            // Strict Length & Format Checks
+            if (phone.length !== 11) return showToast("Phone number must be 11 digits", "error");
+            if (bvn.length !== 11) return showToast("BVN must be 11 digits", "error");
+            if (acct.length !== 10) return showToast("Account number must be 10 digits", "error");
+            
+            // Email Regex Validation (if provided)
+            if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+                return showToast("Please enter a valid email address", "error");
+            }
+
+            if(!document.getElementById('termsCheck').checked) return showToast("Please accept Terms", "error");
+            
+            // Set User Data
+            const displayName = user.preferredName.length > 20 ? user.preferredName.substring(0,18)+"..." : user.preferredName;
+            
+            document.getElementById('header-names').innerText = displayName;
+            document.getElementById('acct-name-display').innerText = user.preferredName.toUpperCase();
+            document.getElementById('user-avatar').innerText = user.name1.charAt(0).toUpperCase();
+            
+            user.accountNum = "5" + Math.floor(100000000 + Math.random() * 900000000); // Stanbic Format
+            document.getElementById('acct-num-display').innerText = formatAccountNumber(user.accountNum);
+
+            // Transition
+            triggerConfetti();
+            document.getElementById('view-landing').classList.add('hidden');
+            document.getElementById('view-main-app').classList.remove('hidden');
+            document.getElementById('view-main-app').classList.add('flex');
+            
+            // Init Data
+            startFakeActivity();
+            setupWalletHistory();
+            initChart();
+            animateValue("balance-counter", 0, 0, 1000);
+            animateValue("wallet-balance", 0, 0, 1000);
+        }
+
+        function logout() {
+            document.getElementById('view-main-app').classList.add('hidden');
+            document.getElementById('view-main-app').classList.remove('flex');
+            document.getElementById('view-landing').classList.remove('hidden');
+        }
+
+        // --- NAVIGATION ---
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.getElementById(`tab-${tabId}`).classList.add('active');
+            
+            const buttons = document.querySelectorAll('.nav-item');
+            buttons.forEach(btn => btn.classList.remove('active'));
+            const activeBtn = Array.from(buttons).find(btn => btn.getAttribute('onclick').includes(tabId));
+            if(activeBtn) activeBtn.classList.add('active');
+
+            user.activeTab = tabId;
+        }
+
+        // --- LEGAL MODALS ---
+        function openModal(type) {
+            const modal = document.getElementById('legal-modal');
+            const title = document.getElementById('legal-title');
+            const content = document.getElementById('legal-content');
+            
+            modal.classList.remove('hidden');
+            
+            if(type === 'terms') {
+                title.innerText = "Terms & Conditions";
+                content.innerHTML = `
+                    <p class="mb-4"><strong>1. Partnership with Stanbic IBTC</strong><br>LoveDrop accounts are virtual collection accounts provided in partnership with Stanbic IBTC Bank PLC. All funds are held in custody by the bank.</p>
+                    <p class="mb-4"><strong>2. User Obligations</strong><br>By creating an account, you agree to provide accurate KYC information including your BVN, which is verified against NIBSS database.</p>
+                    <p class="mb-4"><strong>3. Fees</strong><br>A standard processing fee of 1.5% applies to all incoming gifts. Transfers to your settlement account are free.</p>
+                    <p class="mb-4"><strong>4. Banking Services</strong><br>By using this service, you consent that Stanbic IBTC Bank may contact you via phone or email to assist with opening a standard bank account or to offer additional financial services suited to your needs.</p>
+                `;
+            } else {
+                title.innerText = "Privacy Policy";
+                content.innerHTML = `
+                    <p class="mb-4"><strong>1. Data Sharing</strong><br>We share your KYC data (BVN, Name, Phone, Email) solely with Stanbic IBTC Bank for account generation and compliance purposes.</p>
+                    <p class="mb-4"><strong>2. Security</strong><br>LoveDrop uses bank-grade encryption. We do not store your BVN after verification.</p>
+                `;
+            }
+        }
+
+        // --- FEATURES ---
+        
+        function withdrawFunds() {
+            if(user.balance <= 0) return showToast("No funds available", "error");
+            const amt = user.balance;
+            if(confirm(`Withdraw ₦${amt.toLocaleString()} to your bank?`)) {
+                user.balance = 0;
+                updateBalanceUI();
+                addToHistory("Withdrawal", -amt, "Processing");
+                showToast("Withdrawal initiated!", "success");
+            }
+        }
+
+        function openThankYouModal() {
+            const list = document.getElementById('donor-list');
+            list.innerHTML = "";
+            
+            dummyNames.forEach(name => {
+                const amt = (Math.floor(Math.random() * 20) + 5) * 1000;
+                const html = `
+                    <div class="flex items-center justify-between p-3 bg-gray-50 rounded-xl">
+                        <div class="flex items-center gap-3">
+                            <div class="w-8 h-8 rounded-full bg-purple-100 text-purple-600 flex items-center justify-center font-bold text-xs">${name[0]}</div>
+                            <div><p class="text-xs font-bold">${name}</p><p class="text-[10px] text-gray-500">Sent ₦${amt.toLocaleString()}</p></div>
+                        </div>
+                        <a href="https://wa.me/?text=Hi ${name}, thank you so much for the gift of ₦${amt.toLocaleString()}! We appreciate it. - ${user.name1} & ${user.name2}" target="_blank" class="bg-green-500 text-white px-3 py-1.5 rounded-lg text-[10px] font-bold">WhatsApp</a>
+                    </div>
+                `;
+                list.innerHTML += html;
+            });
+            
+            document.getElementById('thank-you-modal').classList.remove('hidden');
+        }
+
+        function toggleSwitch(el) {
+            const dot = el.firstElementChild;
+            const isActive = el.classList.contains('bg-green-500');
+            if(isActive) {
+                el.classList.remove('bg-green-500'); el.classList.add('bg-gray-200');
+                dot.classList.remove('right-1'); dot.classList.add('left-1');
+            } else {
+                el.classList.remove('bg-gray-200'); el.classList.add('bg-green-500');
+                dot.classList.remove('left-1'); dot.classList.add('right-1');
+            }
+        }
+
+        // --- HELPERS & LOGIC ---
+
+        function updateBalanceUI() {
+            document.getElementById('balance-counter').innerText = user.balance.toLocaleString();
+            document.getElementById('wallet-balance').innerText = user.balance.toLocaleString();
+        }
+
+        function setupWalletHistory() {
+            addToHistory("Gift from Auntie", 50000, "2 hrs ago");
+            addToHistory("Gift from Tobi", 15000, "5 hrs ago");
+            user.balance = 65000;
+            updateBalanceUI();
+        }
+
+        function addToHistory(title, amt, time) {
+            const container = document.getElementById('wallet-history');
+            const isCredit = amt > 0;
+            const html = `
+                <div class="flex items-center justify-between p-3 bg-white rounded-xl border border-gray-50">
+                    <div class="flex items-center gap-3">
+                        <div class="w-8 h-8 rounded-full ${isCredit ? 'bg-green-100 text-green-600' : 'bg-red-100 text-red-600'} flex items-center justify-center"><i class="fas ${isCredit ? 'fa-arrow-down' : 'fa-arrow-up'} text-xs"></i></div>
+                        <div><p class="text-xs font-bold text-gray-800">${title}</p><p class="text-[10px] text-gray-400">${time}</p></div>
+                    </div>
+                    <span class="${isCredit ? 'text-green-600' : 'text-gray-900'} font-bold text-xs">${isCredit ? '+' : ''}₦${Math.abs(amt).toLocaleString()}</span>
+                </div>
+            `;
+            container.insertAdjacentHTML('afterbegin', html);
+        }
+
+        function initChart() {
+            const ctx = document.getElementById('chart-volume').getContext('2d');
+            if(chartInstance) chartInstance.destroy();
+            chartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                    datasets: [{
+                        label: 'Gifts (₦)',
+                        data: [12000, 19000, 3000, 5000, 20000, 35000, 45000],
+                        backgroundColor: '#db2777',
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: { legend: { display: false } },
+                    scales: { y: { display: false }, x: { grid: { display: false } } }
+                }
+            });
+        }
+
+        function startFakeActivity() {
+            const feed = document.getElementById('activity-feed');
+            setInterval(() => {
+                const name = dummyNames[Math.floor(Math.random() * dummyNames.length)];
+                const amt = (Math.floor(Math.random() * 20) + 1) * 1000;
+                
+                // Add to feed
+                const html = `<div class="flex items-center justify-between p-2 text-xs border-b border-gray-50 last:border-0"><span class="font-bold text-gray-700">${name}</span><span class="text-green-600">+₦${amt.toLocaleString()}</span></div>`;
+                feed.insertAdjacentHTML('afterbegin', html);
+                if(feed.children.length > 4) feed.lastElementChild.remove();
+                
+                // 10% chance to update balance
+                if(Math.random() > 0.9) {
+                    user.balance += amt;
+                    updateBalanceUI();
+                    showToast(`💰 ${name} sent ₦${amt.toLocaleString()}`, "normal");
+                    addToHistory(`Gift from ${name}`, amt, "Just now");
+                }
+            }, 4000);
+        }
+
+        // --- UTILS ---
+        function capitalize(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+        function formatAccountNumber(n) { return n.replace(/(\d{4})(\d{3})(\d{3})/, '$1 $2 $3'); }
+        function showToast(msg, type="normal") {
+            const el = document.createElement('div');
+            el.className = `toast-enter flex items-center gap-2 ${type==='error'?'bg-red-500':'bg-gray-900'} text-white px-4 py-3 rounded-xl shadow-lg mb-2 text-xs font-bold mx-auto max-w-xs`;
+            el.innerHTML = `<i class="fas ${type==='error'?'fa-times':'fa-check'}"></i> <span>${msg}</span>`;
+            document.getElementById('toast-container').appendChild(el);
+            requestAnimationFrame(() => { el.classList.remove('toast-enter'); el.classList.add('toast-enter-active'); });
+            setTimeout(() => { el.classList.remove('toast-enter-active'); el.classList.add('toast-exit-active'); setTimeout(()=>el.remove(), 500); }, 3000);
+        }
+        function triggerConfetti() {
+            const canvas = document.getElementById('confetti');
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+            const pieces = Array.from({length:80}).map(() => ({
+                x: Math.random()*canvas.width, y: Math.random()*canvas.height-canvas.height,
+                color: `hsl(${Math.random()*360},100%,50%)`, size: Math.random()*8+4, speed: Math.random()*3+2
+            }));
+            function draw() {
+                ctx.clearRect(0,0,canvas.width,canvas.height);
+                let active=false;
+                pieces.forEach(p => {
+                    p.y+=p.speed; p.x+=Math.sin(p.y/50);
+                    if(p.y<canvas.height) { ctx.fillStyle=p.color; ctx.fillRect(p.x,p.y,p.size,p.size); active=true; }
+                });
+                if(active) requestAnimationFrame(draw);
+            }
+            draw();
+        }
+        function downloadCard() {
+             const btn = event.currentTarget; const oldHtml = btn.innerHTML; btn.innerHTML = `<i class="fas fa-spinner fa-spin"></i>`;
+             html2canvas(document.getElementById('digital-card-container'), { scale: 3, backgroundColor: null }).then(canvas => {
+                 const link = document.createElement('a'); link.download = 'LoveDrop-Card.png'; link.href = canvas.toDataURL("image/png"); link.click();
+                 showToast("Card saved!", "success"); btn.innerHTML = oldHtml;
+             });
+        }
+        function copyDetails() {
+            const text = `Support ${user.name1} & ${user.name2} on LoveDrop!\nAccount: ${formatAccountNumber(user.accountNum)}\nAccount Name: ${user.preferredName}\nBank: Stanbic IBTC`;
+            if (navigator.clipboard && window.isSecureContext) {
+                 navigator.clipboard.writeText(text).then(() => showToast("Copied!", "success")).catch(()=>fallbackCopy(text));
+            } else { fallbackCopy(text); }
+        }
+        function fallbackCopy(text){
+             const ta = document.createElement("textarea"); ta.value=text; ta.style.position="fixed"; ta.style.left="-9999px"; document.body.appendChild(ta);
+             ta.select(); try { document.execCommand('copy'); showToast("Copied!", "success"); } catch(e){ showToast("Failed to copy", "error"); }
+             document.body.removeChild(ta);
+        }
+        function animateValue(id, start, end, duration) {
+            const obj = document.getElementById(id);
+            let startTimestamp = null;
+            const step = (timestamp) => {
+                if (!startTimestamp) startTimestamp = timestamp;
+                const progress = Math.min((timestamp - startTimestamp) / duration, 1);
+                obj.innerHTML = Math.floor(progress * (end - start) + start).toLocaleString();
+                if (progress < 1) window.requestAnimationFrame(step);
+            };
+            window.requestAnimationFrame(step);
+        }
+    </script>
+</body>
+</html>
