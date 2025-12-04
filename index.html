@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>LoveDrop - The #1 Wedding Gift App for Nigerian Couples</title>
+    <title>Wedly - The #1 Wedding Gift App for Nigerian Couples</title>
     
     <!-- Scripts -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -30,13 +30,36 @@
 
         .custom-scrollbar::-webkit-scrollbar { width: 0px; background: transparent; }
 
+        /* Horizontal Scroll Snap */
+        .snap-scroll {
+            scroll-snap-type: x mandatory;
+            -webkit-overflow-scrolling: touch;
+            scroll-behavior: smooth;
+        }
+        .snap-card {
+            scroll-snap-align: center;
+        }
+
         /* Animations */
         @keyframes slideUp {
             from { transform: translateY(100%); opacity: 0; }
             to { transform: translateY(0); opacity: 1; }
         }
         
+        @keyframes slideDownIn {
+            from { transform: translateY(-100%); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        @keyframes slideUpOut {
+            from { transform: translateY(0); opacity: 1; }
+            to { transform: translateY(-100%); opacity: 0; }
+        }
+        
         .modal-enter { animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        
+        .social-proof-enter { animation: slideDownIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+        .social-proof-exit { animation: slideUpOut 0.5s ease forwards; }
 
         /* Credit Card */
         .credit-card {
@@ -70,6 +93,9 @@
     <!-- App Container -->
     <div class="relative w-full max-w-md h-[100dvh] bg-white sm:h-[90vh] sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col border border-gray-200">
         
+        <!-- Social Proof Container (Fixed at top of app) -->
+        <div id="social-proof-container" class="absolute top-20 left-0 right-0 z-[60] flex justify-center pointer-events-none px-4"></div>
+
         <!-- Global Components -->
         <div id="toast-container" class="absolute top-4 left-0 right-0 z-[90] px-4 pointer-events-none"></div>
         <canvas id="confetti" class="absolute top-0 left-0 w-full h-full pointer-events-none z-[60]"></canvas>
@@ -79,23 +105,20 @@
             <!-- Header -->
             <header class="sticky top-0 z-20 glass px-6 py-4 flex justify-between items-center shrink-0">
                 <div class="flex items-center gap-2">
-                    <div class="w-8 h-8 bg-gradient-to-tr from-pink-500 to-purple-600 rounded-lg flex items-center justify-center text-white">
-                        <i class="fas fa-rings-wedding text-xs"></i>
-                    </div>
-                    <span class="font-bold text-xl tracking-tight">Love<span class="text-pink-600">Drop</span></span>
+                    <img src="https://kingamada.github.io/wedly/wedly.png" alt="Wedly Logo" class="h-8 object-contain">
                 </div>
-                <button onclick="scrollToSignup()" class="bg-black text-white px-4 py-2 rounded-full text-xs font-bold shadow-md hover:bg-gray-800 transition">Get App</button>
+                <button onclick="openSignin()" class="text-gray-900 px-4 py-2 rounded-full text-xs font-bold border border-gray-200 hover:bg-gray-50 transition">Sign In</button>
             </header>
 
             <!-- Hero Content -->
-            <div class="p-6 pt-8 text-center relative overflow-hidden shrink-0 pb-12">
+            <div class="p-6 pt-8 text-center relative overflow-hidden shrink-0">
                 <div class="absolute top-0 left-1/2 -translate-x-1/2 w-[150%] h-[500px] bg-gradient-to-b from-pink-50 to-transparent -z-10 rounded-b-[100%]"></div>
                 <span class="inline-block py-1 px-3 rounded-full bg-pink-100 text-pink-600 text-[10px] font-bold tracking-wide mb-4 uppercase">Trusted by 24,000+ Couples</span>
                 <h1 class="text-4xl font-extrabold text-gray-900 mb-4 leading-tight">Your Wedding Cash, <br><span class="text-transparent bg-clip-text bg-gradient-to-r from-pink-600 to-purple-600">Sorted Instantly.</span></h1>
-                <p class="text-gray-500 mb-8 text-sm leading-relaxed px-2">Generate a branded <strong>LoveDrop ID</strong> for your wedding. Powered by <strong>Stanbic IBTC</strong>.</p>
+                <p class="text-gray-500 mb-8 text-sm leading-relaxed px-2">Generate a branded <strong>Wedly ID</strong> for your wedding. Powered by <strong>Stanbic IBTC</strong>.</p>
 
                 <!-- Signup Form -->
-                <div id="signup-form" class="bg-white shadow-xl rounded-2xl p-6 border border-gray-100 relative text-left z-10">
+                <div id="signup-form" class="bg-white shadow-xl rounded-2xl p-6 border border-gray-100 relative text-left z-10 mb-12">
                     <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-pink-500 to-purple-600"></div>
                     
                     <!-- Progress -->
@@ -135,7 +158,8 @@
 
                              <input type="tel" id="bvn" maxlength="11" placeholder="BVN (11 Digits)" oninput="this.value = this.value.replace(/[^0-9]/g, '')" class="w-full p-3 bg-gray-50 rounded-xl text-sm border-transparent focus:bg-white focus:ring-2 focus:ring-pink-100 outline-none">
                              <select id="settlementBank" class="w-full p-3 bg-gray-50 rounded-xl text-sm border-transparent focus:bg-white focus:ring-2 focus:ring-pink-100 outline-none">
-                                <option value="">Select Settlement Bank</option><option>GTBank</option><option>Zenith</option><option>Access</option><option>Kuda</option><option>OPay</option>
+                                <option value="">Select Settlement Bank</option>
+                                <!-- JS Populated -->
                             </select>
                              <input type="tel" id="settlementAccount" maxlength="10" placeholder="Account Number" oninput="this.value = this.value.replace(/[^0-9]/g, '')" class="w-full p-3 bg-gray-50 rounded-xl text-sm border-transparent focus:bg-white focus:ring-2 focus:ring-pink-100 outline-none">
                         </div>
@@ -148,14 +172,125 @@
                         <button onclick="completeSignup()" class="w-full mt-4 bg-gradient-to-r from-pink-600 to-purple-600 text-white font-bold py-4 rounded-xl shadow-lg active:scale-95 transition-all">Create Account <i class="fas fa-check-circle ml-2"></i></button>
                     </div>
                 </div>
+
+                <!-- How it Works (3 Clicks) -->
+                <div class="mb-12 px-2">
+                    <h3 class="font-bold text-gray-900 mb-6 flex items-center justify-center gap-2">
+                        <span class="bg-black text-white w-6 h-6 rounded-full flex items-center justify-center text-xs">?</span>
+                        How Wedly Works
+                    </h3>
+                    <div class="grid grid-cols-3 gap-3">
+                        <div class="bg-white p-3 rounded-xl shadow-sm border border-gray-100 flex flex-col items-center">
+                            <div class="w-10 h-10 bg-pink-100 rounded-full flex items-center justify-center text-pink-600 mb-2 font-bold text-lg">1</div>
+                            <h4 class="text-xs font-bold mb-1">Create</h4>
+                            <p class="text-[10px] text-gray-500 leading-tight">Get your ID in 30 secs.</p>
+                        </div>
+                        <div class="bg-white p-3 rounded-xl shadow-sm border border-gray-100 flex flex-col items-center">
+                            <div class="w-10 h-10 bg-purple-100 rounded-full flex items-center justify-center text-purple-600 mb-2 font-bold text-lg">2</div>
+                            <h4 class="text-xs font-bold mb-1">Share</h4>
+                            <p class="text-[10px] text-gray-500 leading-tight">Send link to guests.</p>
+                        </div>
+                        <div class="bg-white p-3 rounded-xl shadow-sm border border-gray-100 flex flex-col items-center">
+                            <div class="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center text-green-600 mb-2 font-bold text-lg">3</div>
+                            <h4 class="text-xs font-bold mb-1">Receive</h4>
+                            <p class="text-[10px] text-gray-500 leading-tight">Cash lands instantly.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Testimonials (Auto Sliding) -->
+                <div class="mb-12 px-2">
+                    <h3 class="font-bold text-gray-900 mb-4 text-center">Love Stories</h3>
+                    
+                    <div id="testimonials-container" class="flex overflow-x-auto gap-4 pb-6 snap-scroll px-4 -mx-6 custom-scrollbar">
+                        <!-- 1. Ada & Obi -->
+                        <div class="min-w-[280px] snap-card bg-white p-4 rounded-2xl shadow-sm border border-gray-100 relative flex flex-col justify-between">
+                            <i class="fas fa-quote-right absolute top-4 right-4 text-pink-50 text-4xl -z-0"></i>
+                            <p class="text-xs text-gray-600 italic mb-3 relative z-10">"Wedly made our trad wedding stress-free. No more spraying dirty naira notes, just instant credit alerts!"</p>
+                            <div class="flex items-center gap-2">
+                                <div class="w-8 h-8 bg-pink-100 rounded-full flex items-center justify-center text-pink-600 font-bold text-xs">AO</div>
+                                <div><p class="text-xs font-bold">Ada & Obi</p><p class="text-[10px] text-gray-400">Raised ₦2.4M</p></div>
+                            </div>
+                        </div>
+
+                        <!-- 2. Yusuf & Zainab -->
+                        <div class="min-w-[280px] snap-card bg-white p-4 rounded-2xl shadow-sm border border-gray-100 relative flex flex-col justify-between">
+                            <i class="fas fa-quote-right absolute top-4 right-4 text-purple-50 text-4xl -z-0"></i>
+                            <p class="text-xs text-gray-600 italic mb-3 relative z-10">"The best part was the Thank You feature. We sent messages to 200 guests in one click. Stanbic service is top notch."</p>
+                            <div class="flex items-center gap-2">
+                                <div class="w-8 h-8 bg-purple-100 rounded-full flex items-center justify-center text-purple-600 font-bold text-xs">YZ</div>
+                                <div><p class="text-xs font-bold">Yusuf & Zainab</p><p class="text-[10px] text-gray-400">Raised ₦5.1M</p></div>
+                            </div>
+                        </div>
+
+                        <!-- 3. Tunde & Simi -->
+                        <div class="min-w-[280px] snap-card bg-white p-4 rounded-2xl shadow-sm border border-gray-100 relative flex flex-col justify-between">
+                            <i class="fas fa-quote-right absolute top-4 right-4 text-blue-50 text-4xl -z-0"></i>
+                            <p class="text-xs text-gray-600 italic mb-3 relative z-10">"We used the funds to book our honeymoon immediately. The withdrawal to our GTB account was instant."</p>
+                            <div class="flex items-center gap-2">
+                                <div class="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center text-blue-600 font-bold text-xs">TS</div>
+                                <div><p class="text-xs font-bold">Tunde & Simi</p><p class="text-[10px] text-gray-400">Raised ₦3.2M</p></div>
+                            </div>
+                        </div>
+
+                        <!-- 4. Kemi & David -->
+                        <div class="min-w-[280px] snap-card bg-white p-4 rounded-2xl shadow-sm border border-gray-100 relative flex flex-col justify-between">
+                            <i class="fas fa-quote-right absolute top-4 right-4 text-orange-50 text-4xl -z-0"></i>
+                            <p class="text-xs text-gray-600 italic mb-3 relative z-10">"Our guests loved how professional it looked. It felt safer than sharing a personal account number."</p>
+                            <div class="flex items-center gap-2">
+                                <div class="w-8 h-8 bg-orange-100 rounded-full flex items-center justify-center text-orange-600 font-bold text-xs">KD</div>
+                                <div><p class="text-xs font-bold">Kemi & David</p><p class="text-[10px] text-gray-400">Raised ₦1.8M</p></div>
+                            </div>
+                        </div>
+
+                         <!-- 5. Nneka & Emeka -->
+                        <div class="min-w-[280px] snap-card bg-white p-4 rounded-2xl shadow-sm border border-gray-100 relative flex flex-col justify-between">
+                            <i class="fas fa-quote-right absolute top-4 right-4 text-green-50 text-4xl -z-0"></i>
+                            <p class="text-xs text-gray-600 italic mb-3 relative z-10">"Perfect for our 'No Cash' spraying policy. Guests just scanned our QR code and alerted us."</p>
+                            <div class="flex items-center gap-2">
+                                <div class="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center text-green-600 font-bold text-xs">NE</div>
+                                <div><p class="text-xs font-bold">Nneka & Emeka</p><p class="text-[10px] text-gray-400">Raised ₦4.5M</p></div>
+                            </div>
+                        </div>
+
+                        <!-- 6. Sade & Femi -->
+                        <div class="min-w-[280px] snap-card bg-white p-4 rounded-2xl shadow-sm border border-gray-100 relative flex flex-col justify-between">
+                            <i class="fas fa-quote-right absolute top-4 right-4 text-red-50 text-4xl -z-0"></i>
+                            <p class="text-xs text-gray-600 italic mb-3 relative z-10">"Secure and reliable. Knowing Stanbic IBTC was behind it gave us total peace of mind."</p>
+                            <div class="flex items-center gap-2">
+                                <div class="w-8 h-8 bg-red-100 rounded-full flex items-center justify-center text-red-600 font-bold text-xs">SF</div>
+                                <div><p class="text-xs font-bold">Sade & Femi</p><p class="text-[10px] text-gray-400">Raised ₦6.0M</p></div>
+                            </div>
+                        </div>
+
+                        <!-- 7. Chioma & Prince -->
+                        <div class="min-w-[280px] snap-card bg-white p-4 rounded-2xl shadow-sm border border-gray-100 relative flex flex-col justify-between">
+                            <i class="fas fa-quote-right absolute top-4 right-4 text-indigo-50 text-4xl -z-0"></i>
+                            <p class="text-xs text-gray-600 italic mb-3 relative z-10">"We actually raised more than we expected because it was so easy to share the link on WhatsApp."</p>
+                            <div class="flex items-center gap-2">
+                                <div class="w-8 h-8 bg-indigo-100 rounded-full flex items-center justify-center text-indigo-600 font-bold text-xs">CP</div>
+                                <div><p class="text-xs font-bold">Chioma & Prince</p><p class="text-[10px] text-gray-400">Raised ₦2.9M</p></div>
+                            </div>
+                        </div>
+
+                        <!-- 8. Amina & Ibrahim -->
+                        <div class="min-w-[280px] snap-card bg-white p-4 rounded-2xl shadow-sm border border-gray-100 relative flex flex-col justify-between">
+                            <i class="fas fa-quote-right absolute top-4 right-4 text-teal-50 text-4xl -z-0"></i>
+                            <p class="text-xs text-gray-600 italic mb-3 relative z-10">"Simple, elegant, and effective. The dashboard showed us exactly who gave what. Highly recommend!"</p>
+                            <div class="flex items-center gap-2">
+                                <div class="w-8 h-8 bg-teal-100 rounded-full flex items-center justify-center text-teal-600 font-bold text-xs">AI</div>
+                                <div><p class="text-xs font-bold">Amina & Ibrahim</p><p class="text-[10px] text-gray-400">Raised ₦3.7M</p></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
                 
-                <p class="text-[10px] text-gray-400 mt-6 text-center">Banking services provided by Stanbic IBTC Bank PLC. <br>Regulated by the CBN.</p>
+                <p class="text-[10px] text-gray-400 pb-8">Banking services provided by Stanbic IBTC Bank PLC. <br>Regulated by the CBN.</p>
             </div>
         </div>
 
         <!-- VIEW 2: MAIN APP (Hidden by default) -->
         <div id="view-main-app" class="hidden flex-col w-full h-full bg-gray-50 relative z-40">
-            
             <!-- App Header -->
             <div class="bg-white px-6 py-4 flex justify-between items-center shadow-sm z-10 shrink-0">
                 <div class="flex items-center gap-2">
@@ -186,8 +321,8 @@
                         <div id="digital-card-container" class="transform transition-all duration-300 hover:scale-[1.01]">
                             <div class="credit-card text-white p-6 rounded-2xl shadow-xl relative">
                                 <div class="absolute top-0 right-0 p-4 opacity-20"><i class="fas fa-wifi text-2xl"></i></div>
-                                <div class="flex justify-between items-start mb-8">
-                                    <div class="bg-white/20 backdrop-blur px-2 py-1 rounded text-[10px] font-mono border border-white/10 tracking-widest">PREMIUM</div>
+                                <div class="flex justify-between items-start mb-6">
+                                    <img src="https://kingamada.github.io/wedly/wedly.png" class="h-6 brightness-0 invert opacity-90 object-contain">
                                     <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/2/20/Stanbic_IBTC_Holdings_logo.svg/1200px-Stanbic_IBTC_Holdings_logo.svg.png" class="h-6 bg-white rounded p-1 object-contain">
                                 </div>
                                 <div class="mb-6">
@@ -195,15 +330,18 @@
                                     <p id="acct-num-display" class="text-2xl font-mono tracking-widest font-bold drop-shadow-md">0000 000 000</p>
                                 </div>
                                 <div class="flex justify-between items-end">
-                                    <div><p class="text-[10px] opacity-70 mb-1 uppercase">Account Name</p><p id="acct-name-display" class="font-medium text-sm tracking-wide uppercase truncate max-w-[200px]">NAME</p></div>
-                                    <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/a/a4/Mastercard_2019_logo.svg/1200px-Mastercard_2019_logo.svg.png" class="h-6 opacity-80">
+                                    <div class="flex-1 pr-4">
+                                        <p class="text-[10px] opacity-70 mb-1 uppercase">Account Name</p>
+                                        <p id="acct-name-display" class="font-medium text-sm tracking-wide uppercase whitespace-normal break-words leading-tight">NAME</p>
+                                    </div>
+                                    <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/a/a4/Mastercard_2019_logo.svg/1200px-Mastercard_2019_logo.svg.png" class="h-6 opacity-80 shrink-0">
                                 </div>
                             </div>
                         </div>
 
                         <div class="flex gap-3 mt-4">
                             <button onclick="downloadCard()" class="flex-1 bg-gray-900 text-white py-3 rounded-xl text-xs font-bold shadow active:scale-95 transition-all"><i class="fas fa-download mr-1"></i> Save Card</button>
-                            <button onclick="copyDetails()" class="flex-1 bg-white text-gray-900 border border-gray-200 py-3 rounded-xl text-xs font-bold shadow-sm active:scale-95 transition-all"><i class="fas fa-share-alt mr-1"></i> Share</button>
+                            <button onclick="openShareSheet()" class="flex-1 bg-white text-gray-900 border border-gray-200 py-3 rounded-xl text-xs font-bold shadow-sm active:scale-95 transition-all"><i class="fas fa-share-alt mr-1"></i> Share</button>
                         </div>
                     </div>
 
@@ -289,6 +427,21 @@
                 </div>
             </div>
 
+            <!-- Share Sheet Modal -->
+             <div id="share-sheet" class="hidden absolute inset-0 bg-black/50 z-[80] flex flex-col justify-end">
+                <div class="bg-white rounded-t-3xl p-6 modal-enter">
+                    <div class="flex justify-between items-center mb-6">
+                        <h3 class="font-bold text-lg">Share Details</h3>
+                        <button onclick="document.getElementById('share-sheet').classList.add('hidden')" class="w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center"><i class="fas fa-times"></i></button>
+                    </div>
+                    <div class="grid grid-cols-3 gap-4 mb-4">
+                         <button onclick="shareVia('whatsapp')" class="flex flex-col items-center gap-2 active:scale-95 transition"><div class="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center text-green-600 text-xl"><i class="fab fa-whatsapp"></i></div><span class="text-xs font-bold">WhatsApp</span></button>
+                         <button onclick="shareVia('facebook')" class="flex flex-col items-center gap-2 active:scale-95 transition"><div class="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center text-blue-600 text-xl"><i class="fab fa-facebook-f"></i></div><span class="text-xs font-bold">Facebook</span></button>
+                         <button onclick="shareVia('copy')" class="flex flex-col items-center gap-2 active:scale-95 transition"><div class="w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center text-gray-600 text-xl"><i class="fas fa-copy"></i></div><span class="text-xs font-bold">Copy</span></button>
+                    </div>
+                </div>
+            </div>
+
         </div>
         
         <!-- Legal Modal (Moved to ROOT) -->
@@ -302,6 +455,30 @@
             </div>
         </div>
 
+        <!-- Sign In Modal -->
+        <div id="signin-modal" class="hidden absolute inset-0 bg-white z-[90] flex flex-col">
+            <div class="p-4 border-b border-gray-100 flex items-center justify-between">
+                <h3 class="font-bold">Welcome Back</h3>
+                <button onclick="document.getElementById('signin-modal').classList.add('hidden')" class="w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="p-6 flex flex-col items-center justify-center flex-1">
+                <div class="w-16 h-16 bg-pink-100 rounded-full flex items-center justify-center text-pink-600 mb-6 text-2xl">
+                    <i class="fas fa-unlock-alt"></i>
+                </div>
+                <div class="w-full space-y-4">
+                    <div>
+                        <label class="text-xs font-bold text-gray-400 uppercase">Phone Number</label>
+                        <input type="tel" id="signin-phone" maxlength="11" oninput="this.value = this.value.replace(/[^0-9]/g, '')" placeholder="080..." class="w-full mt-1 p-3 bg-gray-50 rounded-xl text-sm border border-transparent focus:bg-white focus:ring-2 focus:ring-pink-100 outline-none">
+                    </div>
+                    <div>
+                        <label class="text-xs font-bold text-gray-400 uppercase">4-Digit PIN</label>
+                        <input type="password" id="signin-pin" maxlength="4" oninput="this.value = this.value.replace(/[^0-9]/g, '')" placeholder="****" class="w-full mt-1 p-3 bg-gray-50 rounded-xl text-sm border border-transparent focus:bg-white focus:ring-2 focus:ring-pink-100 outline-none text-center tracking-[0.5em] font-bold">
+                    </div>
+                    <button onclick="handleSignin()" class="w-full bg-gray-900 text-white font-bold py-4 rounded-xl shadow-lg active:scale-95 transition-all">Login</button>
+                </div>
+            </div>
+        </div>
+
     </div>
 
     <script>
@@ -310,13 +487,171 @@
         const dummyNames = ["Chioma", "Ahmed", "Grace", "Tola", "Emeka", "Zainab", "Femi", "David"];
         let chartInstance = null;
 
+        // Expanded Nigerian Banks List
+        const nigerianBanks = [
+            "Access Bank", "Access Bank (Diamond)", "ALAT by WEMA", "ASO Savings and Loans", "Bowen Microfinance Bank", 
+            "Carbon", "CEMCS Microfinance Bank", "Citibank Nigeria", "Ecobank Nigeria", "Ekondo Microfinance Bank", 
+            "Fidelity Bank", "First Bank of Nigeria", "First City Monument Bank (FCMB)", "Globus Bank", 
+            "Guaranty Trust Bank (GTBank)", "Hasal Microfinance Bank", "Heritage Bank", "Jaiz Bank", "Keystone Bank", 
+            "Kuda Bank", "Kustraw", "Lotus Bank", "Moniepoint", "One Finance", "OPay", "Palmpay", "Parallex Bank", 
+            "Parkway", "Paycom", "Polaris Bank", "Providus Bank", "Rubies MFB", "Sparkle Microfinance Bank", 
+            "Stanbic IBTC Bank", "Standard Chartered Bank", "Sterling Bank", "Suntrust Bank", "Taiji Plus", 
+            "TAJ Bank", "Tangerine Money", "TCF MFB", "Titan Trust Bank", "Union Bank of Nigeria", "United Bank For Africa (UBA)", 
+            "Unity Bank", "VFD", "Wema Bank", "Zenith Bank"
+        ];
+        
+        // Social Proof Data
+        const nigerianStates = ["Lagos", "Abuja", "Rivers", "Kano", "Ogun", "Enugu", "Adamawa", "Kaduna", "Oyo", "Delta", "Edo"];
+
+        // --- INIT ---
+        window.onload = function() {
+            populateBanks();
+            startTestimonialAutoSlide();
+            startSocialProofNotifications();
+        };
+
+        function populateBanks() {
+            const select = document.getElementById('settlementBank');
+            // Clear existing except default
+            select.innerHTML = '<option value="">Select Settlement Bank</option>';
+            nigerianBanks.forEach(bank => {
+                const opt = document.createElement('option');
+                opt.value = bank;
+                opt.innerText = bank;
+                select.appendChild(opt);
+            });
+        }
+        
+        // --- SOCIAL PROOF NOTIFICATIONS (TOAST STYLE) ---
+        function startSocialProofNotifications() {
+            const container = document.getElementById('social-proof-container');
+            
+            const triggerNotification = () => {
+                // Generate content
+                const type = Math.random();
+                let text = "";
+                let icon = "";
+                
+                if (type < 0.2) {
+                    text = "🚀 A couple just joined Wedly";
+                    icon = "fas fa-user-plus text-blue-500";
+                } else if (type < 0.6) {
+                    const state = nigerianStates[Math.floor(Math.random() * nigerianStates.length)];
+                    const amt = (Math.floor(Math.random() * 45) + 5) * 1000; // 5k to 50k
+                    text = `💰 A couple from ${state} just got ₦${amt.toLocaleString()}`;
+                    icon = "fas fa-coins text-yellow-500";
+                } else if (type < 0.8) {
+                    const amt = (Math.floor(Math.random() * 400) + 100) * 1000; // 100k to 500k
+                    text = `🎉 A couple just reached ₦${amt.toLocaleString()}`;
+                    icon = "fas fa-award text-purple-500";
+                } else {
+                    const state = nigerianStates[Math.floor(Math.random() * nigerianStates.length)];
+                    text = `❤️ A new wedding in ${state} created`;
+                    icon = "fas fa-heart text-pink-500";
+                }
+
+                // Create Element
+                const el = document.createElement('div');
+                el.className = "social-proof-enter bg-white/90 backdrop-blur border border-gray-100 shadow-xl rounded-full py-2 px-4 flex items-center gap-3 transform transition-all duration-500 mb-2";
+                el.innerHTML = `
+                    <div class="w-6 h-6 rounded-full bg-gray-50 flex items-center justify-center shrink-0"><i class="${icon} text-xs"></i></div>
+                    <span class="text-[10px] font-bold text-gray-700 whitespace-nowrap">${text}</span>
+                `;
+                
+                // Add to DOM
+                container.innerHTML = ''; // Clear previous to ensure single pop-up effect or stack if preferred. Let's do single.
+                container.appendChild(el);
+
+                // Remove after delay
+                setTimeout(() => {
+                    el.classList.remove('social-proof-enter');
+                    el.classList.add('social-proof-exit');
+                    setTimeout(() => el.remove(), 500); // Wait for exit animation
+                }, 4000); // Show for 4 seconds
+            };
+
+            // Initial Trigger
+            setTimeout(triggerNotification, 2000);
+
+            // Loop
+            setInterval(() => {
+                triggerNotification();
+            }, Math.random() * 5000 + 6000); // Random interval between 6-11 seconds
+        }
+        
+        // --- TESTIMONIAL AUTO SLIDE ---
+        function startTestimonialAutoSlide() {
+            const container = document.getElementById('testimonials-container');
+            if (!container) return;
+            
+            // Scroll interval
+            setInterval(() => {
+                const cardWidth = 280 + 16; // Width + Gap (approx)
+                let scrollAmount = container.scrollLeft + cardWidth;
+                
+                // Reset to start if at end
+                if (scrollAmount >= container.scrollWidth - container.clientWidth) {
+                    scrollAmount = 0;
+                }
+                
+                container.scrollTo({
+                    left: scrollAmount,
+                    behavior: 'smooth'
+                });
+            }, 4000); // 4 Seconds
+        }
+
         // --- AUTH FLOW ---
+        function openSignin() {
+            document.getElementById('signin-modal').classList.remove('hidden');
+        }
+
+        function handleSignin() {
+            const phone = document.getElementById('signin-phone').value;
+            const pin = document.getElementById('signin-pin').value;
+            
+            if (phone.length !== 11) return showToast("Enter a valid 11-digit phone number", "error");
+            if (pin.length !== 4) return showToast("Enter a valid 4-digit PIN", "error");
+            
+            // Mock Login Success
+            showToast("Welcome back!", "success");
+            
+            // Set mock user data
+            user.name1 = "User"; user.name2 = "Partner";
+            user.preferredName = "The Wedly Couple";
+            document.getElementById('header-names').innerText = "The Wedly Couple";
+            document.getElementById('acct-name-display').innerText = "THE WEDLY COUPLE";
+            document.getElementById('user-avatar').innerText = "W";
+            user.accountNum = "5000123456";
+            document.getElementById('acct-num-display').innerText = formatAccountNumber(user.accountNum);
+            
+            // Close modal & Transition
+            document.getElementById('signin-modal').classList.add('hidden');
+            document.getElementById('view-landing').classList.add('hidden');
+            document.getElementById('view-main-app').classList.remove('hidden');
+            document.getElementById('view-main-app').classList.add('flex');
+            
+            startFakeActivity();
+            setupWalletHistory();
+            initChart();
+        }
+
         function nextStep() {
-            const p1 = document.getElementById('partner1').value;
-            const p2 = document.getElementById('partner2').value;
-            const pref = document.getElementById('preferredName').value;
+            const p1 = document.getElementById('partner1').value.trim();
+            const p2 = document.getElementById('partner2').value.trim();
+            const pref = document.getElementById('preferredName').value.trim();
             
             if(!p1 || !p2) return showToast("Please enter names", "error");
+            
+            // Validate Preferred Name contains at least one partner name
+            const p1Lower = p1.toLowerCase();
+            const p2Lower = p2.toLowerCase();
+            const prefLower = pref.toLowerCase();
+
+            if (pref && !prefLower.includes(p1Lower) && !prefLower.includes(p2Lower)) {
+                return showToast("Account name must include one of the partner's names", "error");
+            }
+
             user.name1 = p1; user.name2 = p2;
             user.preferredName = pref || `${p1} Weds ${p2}`;
             
@@ -411,16 +746,16 @@
             if(type === 'terms') {
                 title.innerText = "Terms & Conditions";
                 content.innerHTML = `
-                    <p class="mb-4"><strong>1. Partnership with Stanbic IBTC</strong><br>LoveDrop accounts are virtual collection accounts provided in partnership with Stanbic IBTC Bank PLC. All funds are held in custody by the bank.</p>
+                    <p class="mb-4"><strong>1. Partnership with Stanbic IBTC</strong><br>Wedly accounts are virtual collection accounts provided in partnership with Stanbic IBTC Bank PLC. All funds are held in custody by the bank.</p>
                     <p class="mb-4"><strong>2. User Obligations</strong><br>By creating an account, you agree to provide accurate KYC information including your BVN, which is verified against NIBSS database.</p>
-                    <p class="mb-4"><strong>3. Fees</strong><br>A standard processing fee of 1.5% applies to all incoming gifts. Transfers to your settlement account are free.</p>
+                    <p class="mb-4"><strong>3. Fees</strong><br>A standard processing fee of 5% applies to all incoming gifts. Transfers to your settlement account are free.</p>
                     <p class="mb-4"><strong>4. Banking Services</strong><br>By using this service, you consent that Stanbic IBTC Bank may contact you via phone or email to assist with opening a standard bank account or to offer additional financial services suited to your needs.</p>
                 `;
             } else {
                 title.innerText = "Privacy Policy";
                 content.innerHTML = `
                     <p class="mb-4"><strong>1. Data Sharing</strong><br>We share your KYC data (BVN, Name, Phone, Email) solely with Stanbic IBTC Bank for account generation and compliance purposes.</p>
-                    <p class="mb-4"><strong>2. Security</strong><br>LoveDrop uses bank-grade encryption. We do not store your BVN after verification.</p>
+                    <p class="mb-4"><strong>2. Security</strong><br>Wedly uses bank-grade encryption. We do not store your BVN after verification.</p>
                 `;
             }
         }
@@ -459,16 +794,54 @@
             document.getElementById('thank-you-modal').classList.remove('hidden');
         }
 
-        function toggleSwitch(el) {
-            const dot = el.firstElementChild;
-            const isActive = el.classList.contains('bg-green-500');
-            if(isActive) {
-                el.classList.remove('bg-green-500'); el.classList.add('bg-gray-200');
-                dot.classList.remove('right-1'); dot.classList.add('left-1');
-            } else {
-                el.classList.remove('bg-gray-200'); el.classList.add('bg-green-500');
-                dot.classList.remove('left-1'); dot.classList.add('right-1');
+        // --- SHARING ---
+
+        function openShareSheet() {
+            document.getElementById('share-sheet').classList.remove('hidden');
+        }
+
+        function getShareMessage() {
+            return `Thank you for being part of our life, as we head towards the beginning of our forever after you can support us with the below details.
+
+Account: ${formatAccountNumber(user.accountNum)}
+Account Name: ${user.preferredName}
+Bank: Stanbic IBTC
+
+Thanks for supporting ${user.name1} & ${user.name2} on Wedly!
+this account was created via wedly, you can use it to raise fund for your upcoming wedding. wedly.com`;
+        }
+
+        function shareVia(platform) {
+            const text = getShareMessage();
+            const url = "wedly.com";
+
+            if (platform === 'whatsapp') {
+                window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+            } else if (platform === 'facebook') {
+                window.open(`https://www.facebook.com/sharer/sharer.php?u=${url}&quote=${encodeURIComponent(text)}`, '_blank');
+            } else if (platform === 'copy') {
+                copyTextToClipboard(text);
             }
+            
+            // Close sheet after action
+            document.getElementById('share-sheet').classList.add('hidden');
+        }
+
+        function copyDetails() {
+            // Fallback for the other buttons calling this
+            shareVia('copy');
+        }
+
+        function copyTextToClipboard(text) {
+             if (navigator.clipboard && window.isSecureContext) {
+                 navigator.clipboard.writeText(text).then(() => showToast("Copied to clipboard!", "success")).catch(()=>fallbackCopy(text));
+            } else { fallbackCopy(text); }
+        }
+
+        function fallbackCopy(text){
+             const ta = document.createElement("textarea"); ta.value=text; ta.style.position="fixed"; ta.style.left="-9999px"; document.body.appendChild(ta);
+             ta.select(); try { document.execCommand('copy'); showToast("Copied to clipboard!", "success"); } catch(e){ showToast("Failed to copy", "error"); }
+             document.body.removeChild(ta);
         }
 
         // --- HELPERS & LOGIC ---
@@ -576,21 +949,11 @@
         function downloadCard() {
              const btn = event.currentTarget; const oldHtml = btn.innerHTML; btn.innerHTML = `<i class="fas fa-spinner fa-spin"></i>`;
              html2canvas(document.getElementById('digital-card-container'), { scale: 3, backgroundColor: null }).then(canvas => {
-                 const link = document.createElement('a'); link.download = 'LoveDrop-Card.png'; link.href = canvas.toDataURL("image/png"); link.click();
+                 const link = document.createElement('a'); link.download = 'Wedly-Card.png'; link.href = canvas.toDataURL("image/png"); link.click();
                  showToast("Card saved!", "success"); btn.innerHTML = oldHtml;
              });
         }
-        function copyDetails() {
-            const text = `Support ${user.name1} & ${user.name2} on LoveDrop!\nAccount: ${formatAccountNumber(user.accountNum)}\nAccount Name: ${user.preferredName}\nBank: Stanbic IBTC`;
-            if (navigator.clipboard && window.isSecureContext) {
-                 navigator.clipboard.writeText(text).then(() => showToast("Copied!", "success")).catch(()=>fallbackCopy(text));
-            } else { fallbackCopy(text); }
-        }
-        function fallbackCopy(text){
-             const ta = document.createElement("textarea"); ta.value=text; ta.style.position="fixed"; ta.style.left="-9999px"; document.body.appendChild(ta);
-             ta.select(); try { document.execCommand('copy'); showToast("Copied!", "success"); } catch(e){ showToast("Failed to copy", "error"); }
-             document.body.removeChild(ta);
-        }
+        
         function animateValue(id, start, end, duration) {
             const obj = document.getElementById(id);
             let startTimestamp = null;
